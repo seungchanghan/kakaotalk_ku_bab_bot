@@ -211,6 +211,14 @@ def parse_menu_html(html: str) -> dict:
         if NO_MENU_TEXT in title or NO_MENU_TEXT in content:
             continue
 
+        normalized_meal = next(
+            (meal for meal in ("조식", "중식", "석식")
+             if meal_type == meal or meal_type.startswith(f"{meal}(")),
+            "조식" if meal_type.startswith("천원의아침") else meal_type,
+        )
+        if normalized_meal != meal_type:
+            title = "\n".join(filter(None, (meal_type, title)))
+        meal_type = normalized_meal
         entry = {
             "title": title,
             "content": content,
