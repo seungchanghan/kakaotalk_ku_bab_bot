@@ -8,6 +8,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ParseMenuHtmlTest(unittest.TestCase):
+    def test_student_union_courses_survive_history_validation(self):
+        labels = ["천원의아침", "천원의아침(테이크아웃)",
+                  "중식(한식반상)", "중식(일품반상)"]
+        rows = "".join(
+            f"<tr><th>2026.12.08.</th><td>{label}</td>"
+            "<td></td><td>메뉴</td><td>-</td></tr>"
+            for label in labels
+        )
+        parsed = MODULE.parse_menu_html(
+            f'<div id="_JW_diet_basic"><table><tbody>{rows}</tbody></table></div>'
+        )
+        snapshot = {"schemaVersion": 1, "restaurants": {"student_union": parsed}}
+        merged = MODULE.merge_history(
+            snapshot, {"schemaVersion": 1, "restaurants": {}},
+            datetime(2026, 12, 8, 12, tzinfo=MODULE.SEOUL)
+        )
+        meals = merged["restaurants"]["student_union"]["days"]["2026-12-08"]
+        self.assertEqual(set(meals), {"조식", "중식"})
+        self.assertEqual([e["title"] for e in meals["조식"]], labels[:2])
+        self.assertEqual([e["title"] for e in meals["중식"]], labels[2:])
+
     def test_rowspan_and_colspan_are_expanded(self):
         html = (ROOT / "tests" / "fixtures" / "diet_sample.html").read_text(
             encoding="utf-8"
